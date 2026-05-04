@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Контрольный квиз: Частицы НЕ и НИ</title>
+    <style>
+        :root {
+            --red: #ff4154;
+            --blue: #1368ce;
+            --yellow: #ffa602;
+            --green: #26890c;
+            --dark-bg: #0d0d0d;
+            --card-bg: #1a1a1a;
+            --text: #ffffff;
+            --transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, sans-serif;
+            background-color: var(--dark-bg);
+            color: var(--text);
+            margin: 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+        }
+
+        #quiz-container {
+            width: 95%;
+            max-width: 750px;
+            background: var(--card-bg);
+            padding: 40px;
+            border-radius: 24px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.7);
+            text-align: center;
+        }
+
+        .fade-in { animation: fadeIn 0.6s ease-out; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+
+        /* Прогресс и Таймер */
+        .header-info { display: flex; justify-content: space-between; margin-bottom: 10px; font-weight: 600; color: #777; }
+        .timer-wrap { width: 100%; height: 6px; background: #333; border-radius: 3px; margin-bottom: 30px; overflow: hidden; }
+        #timer-bar { width: 100%; height: 100%; background: var(--blue); transition: width 1s linear; }
+
+        /* Вопрос */
+        .question-box { min-height: 160px; display: flex; flex-direction: column; justify-content: center; margin-bottom: 20px; }
+        .instruction { font-size: 0.9rem; text-transform: uppercase; letter-spacing: 1px; color: var(--blue); margin-bottom: 10px; font-weight: bold; }
+        .question-text { font-size: 1.4rem; font-weight: 700; line-height: 1.4; }
+        
+        .sentence-card { 
+            font-size: 1.3rem; 
+            color: var(--yellow); 
+            margin: 20px 0;
+            padding: 20px; 
+            background: #252525; 
+            border-radius: 12px;
+            border: 1px dashed #444;
+        }
+
+        /* Кнопки */
+        .options-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; }
+        .option-btn {
+            border: none; border-radius: 14px; padding: 22px; font-size: 1.1rem; font-weight: 600;
+            color: white; cursor: pointer; transition: var(--transition); opacity: 0; transform: scale(0.95);
+        }
+        .option-btn.show { opacity: 1; transform: scale(1); }
+        .option-btn:hover { filter: brightness(1.2); transform: translateY(-3px); }
+
+        .btn-0 { background: var(--red); }
+        .btn-1 { background: var(--blue); }
+        .btn-2 { background: var(--yellow); color: #000; }
+        .btn-3 { background: var(--green); }
+        
+        #intro, #results { display: block; }
+        #quiz-ui { display: none; }
+
+        .start-btn, .restart-btn {
+            background: var(--blue); color: white; border: none; padding: 20px 50px;
+            border-radius: 14px; font-size: 1.2rem; cursor: pointer; font-weight: bold; margin-top: 30px;
+            box-shadow: 0 10px 20px rgba(19, 104, 206, 0.3);
+        }
+
+        .result-item { background: #222; padding: 15px; border-radius: 12px; margin: 10px 0; display: flex; justify-content: space-between; }
+        
+        @media (max-width: 600px) {
+            .options-grid { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+
+<div id="quiz-container">
+    <!-- СТАРТ -->
+    <div id="intro" class="fade-in">
+        <h1 style="font-size: 2.2rem; margin-bottom: 10px;">Правописание НЕ и НИ</h1>
+        <p style="color: #888; font-size: 1.1rem; margin-bottom: 30px;">
+            Проверочная работа<br>
+            я делал сам
+        </p>
+        <button class="start-btn" onclick="initQuiz()">Начать тестирование</button>
+    </div>
+
+    <!-- ИГРА -->
+    <div id="quiz-ui">
+        <div class="header-info">
+            <span id="q-count">ЗАДАНИЕ 1 ИЗ 15</span>
+            <span id="t-text">60с</span>
+        </div>
+        <div class="timer-wrap"><div id="timer-bar"></div></div>
+        
+        <div class="question-box">
+            <div class="instruction">Инструкция: выберите верный вариант</div>
+            <div id="q-text" class="question-text">Текст вопроса</div>
+            <div id="sentence" class="sentence-card" style="display:none;"></div>
+        </div>
+
+        <div id="options" class="options-grid"></div>
+    </div>
+
+    <!-- ИТОГИ -->
+    <div id="results" style="display:none;" class="fade-in">
+        <h2 style="font-size: 2rem; color: var(--blue);">Тестирование завершено</h2>
+        <div class="result-item"><span>Верных ответов:</span> <span id="res-c" style="color: var(--green); font-weight: bold;">0</span></div>
+        <div class="result-item"><span>Допущено ошибок:</span> <span id="res-w" style="color: var(--red); font-weight: bold;">0</span></div>
+        <div class="result-item"><span>Пропущено по времени:</span> <span id="res-t" style="color: #777;">0</span></div>
+        <button class="restart-btn" onclick="location.reload()">Вернуться к началу</button>
+    </div>
+</div>
+
+<script>
+    const questions = [
+        { q: "Укажите предложение, в котором на месте пропуска пишется частица НИ.", s: "Куда ___ глянешь, всюду бескрайняя степь.", a: ["ни", "не"], c: 0 },
+        { q: "Найдите пример, в котором отрицание НЕ употребляется дважды для выражения утверждения.", a: ["Я не мог не признать свою ошибку.", "Он не слышал ни звука.", "На небе не было ни облачка.", "Никто не ответил на вопрос."], c: 0 },
+        { q: "Укажите верное написание устойчивого сочетания:", a: ["Во что бы то ни стало", "Во что бы то не стало"], c: 0 },
+        { q: "В каком предложении на месте пропуска пишется частица НЕ?", s: "Это был ___ кто иной, как наш учитель.", a: ["не", "ни"], c: 0 },
+        { q: "Укажите пример, где НИ является повторяющимся союзом:", a: ["В лесу не слышно ни звука.", "Ни смех, ни говор не нарушали тишины.", "Он не произнёс ни слова.", "Никто не знал правды."], c: 1 },
+        { q: "Укажите вариант, в котором на месте пропуска пишется буква И.", s: "Я ___ разу не был в Третьяковской галерее.", a: ["не", "ни"], c: 1 },
+        { q: "Найдите предложение, в котором сочетание НИ ОДИН имеет значение «никто».", a: ["Он был в комнате ни один.", "Я ни один раз перечитывал эту книгу.", "Ни один из учеников не опоздал.", "Он пришел ни один, а с другом."], c: 2 },
+        { q: "В каком случае на месте пропуска пишется частица НЕ?", s: "Работай, пока ___ наступит вечер.", a: ["не", "ни"], c: 0 },
+        { q: "Укажите пример усиления отрицания с помощью частицы НИ.", s: "В кошельке не осталось ___ рубля.", a: ["не", "ни"], c: 1 },
+        { q: "Укажите правильное написание частицы в данном обороте:", a: ["Чуть не", "Чуть ни"], c: 0 },
+        { q: "В каком восклицательном предложении пишется частица НЕ?", s: "Кто ___ восхищался этой картиной!", a: ["ни", "не"], c: 1 },
+        { q: "Укажите фразеологизм, в котором на месте пропусков пишется НИ.", a: ["Н.. жив н.. мёртв", "Н.. мог н.. помочь", "Н.. раз и н.. два", "Н.. кто иной, как он"], c: 0 },
+        { q: "Выберите верный вариант написания:", a: ["Ни при чём", "Не при чём"], c: 0 },
+        { q: "Укажите правильный порядок пропущенных частиц в предложении:", s: "Он вошел так, как ___ в чём ___ бывало.", a: ["ни ... не", "не ... ни"], c: 0 },
+        { q: "Укажите вариант, в котором НИ пишется слитно с местоимением.", a: ["(Н..) кто иной не мог этого сделать.", "(Н..) кто иной, как мой друг.", "(Н..) с кем было поговорить.", "(Н..) кто не пришел."], c: 3 }
+    ];
+
+    let current = 0;
+    let score = { c: 0, w: 0, t: 0 };
+    let timerInterval;
+    let timeLeft = 60;
+
+    function initQuiz() {
+        questions.sort(() => Math.random() - 0.5);
+        document.getElementById('intro').style.display = 'none';
+        document.getElementById('quiz-ui').style.display = 'block';
+        showQuestion();
+    }
+
+    function showQuestion() {
+        if (current >= questions.length) return showResults();
+        const q = questions[current];
+        const optContainer = document.getElementById('options');
+        const sDisplay = document.getElementById('sentence');
+        
+        document.getElementById('q-count').innerText = `ЗАДАНИЕ ${current + 1} ИЗ ${questions.length}`;
+        document.getElementById('q-text').innerText = q.q;
+        optContainer.innerHTML = '';
+        
+        if (q.s) {
+            sDisplay.innerText = q.s;
+            sDisplay.style.display = 'block';
+        } else {
+            sDisplay.style.display = 'none';
+        }
+
+        q.a.forEach((txt, i) => {
+            const b = document.createElement('button');
+            b.className = `option-btn btn-${i % 4}`;
+            b.innerText = txt;
+            b.onclick = () => check(i);
+            optContainer.appendChild(b);
+            setTimeout(() => b.classList.add('show'), i * 100);
+        });
+        startTimer();
+    }
+
+    function startTimer() {
+        clearInterval(timerInterval);
+        timeLeft = 60;
+        const bar = document.getElementById('timer-bar');
+        const text = document.getElementById('t-text');
+        timerInterval = setInterval(() => {
+            timeLeft--;
+            text.innerText = timeLeft + 'с';
+            bar.style.width = (timeLeft / 60) * 100 + '%';
+            if (timeLeft <= 10) bar.style.background = 'var(--red)';
+            else bar.style.background = 'var(--blue)';
+            if (timeLeft <= 0) { clearInterval(timerInterval); score.t++; next(); }
+        }, 1000);
+    }
+
+    function check(idx) {
+        clearInterval(timerInterval);
+        if (idx === questions[current].c) score.c++;
+        else score.w++;
+        next();
+    }
+
+    function next() {
+        current++;
+        const ui = document.getElementById('quiz-ui');
+        ui.style.opacity = '0';
+        setTimeout(() => { showQuestion(); ui.style.opacity = '1'; }, 300);
+    }
+
+    function showResults() {
+        document.getElementById('quiz-ui').style.display = 'none';
+        document.getElementById('results').style.display = 'block';
+        document.getElementById('res-c').innerText = score.c;
+        document.getElementById('res-w').innerText = score.w;
+        document.getElementById('res-t').innerText = score.t;
+    }
+</script>
+</body>
+</html>
